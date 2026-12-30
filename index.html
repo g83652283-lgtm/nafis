@@ -710,6 +710,10 @@ img[src^="data:image/webp"]{filter:grayscale(1) sepia(1) hue-rotate(90deg) satur
 /* خط أحمر انسيابي تحت الشعار بدل شريط السدو */
 .cslog,.cup.inm .cslog,.cbar .cname em{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20300%2016%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M2%2011C70%203%20190%201%20298%206C200%206%2090%209%202%2011Z%27%20fill%3D%27%23e31b3d%27%20stroke%3D%27%23e31b3d%27%20stroke-width%3D%272.4%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") no-repeat center bottom/100% 14px!important}
 .cup.inm .cslog,.cbar .cname em{background-size:100% 10px!important}
+/* بدون خطوط: الشعار داخل كبسولة حمراء دائرية */
+.cslog,.cup .cslog,.cup.inm .cslog,.cbar .cname em{background:#c8102e!important;color:#fff!important;border-radius:999px!important;width:fit-content;padding:4px 34px 8px!important;margin:6px auto 12px!important;box-shadow:0 0 0 3px var(--gd)}
+.cup.inm .cslog,.cbar .cname em{padding:1px 20px 4px!important;margin:4px auto 2px!important;box-shadow:0 0 0 2px var(--gd)}
+.topline{display:none!important}
 </style>
 
 <script>
