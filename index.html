@@ -714,6 +714,7 @@ img[src^="data:image/webp"]{filter:grayscale(1) sepia(1) hue-rotate(90deg) satur
 .cslog,.cup .cslog,.cup.inm .cslog,.cbar .cname em{background:#c8102e!important;color:#fff!important;border-radius:999px!important;width:fit-content;padding:4px 34px 8px!important;margin:6px auto 12px!important;box-shadow:0 0 0 3px var(--gd)}
 .cup.inm .cslog,.cbar .cname em{padding:1px 20px 4px!important;margin:4px auto 2px!important;box-shadow:0 0 0 2px var(--gd)}
 .topline{display:none!important}
+.bx.open .lid{opacity:0;transition:transform .7s,opacity .3s .25s}
 </style>
 
 <script>
@@ -3330,12 +3331,12 @@ SCREENS.word=root=>{
 /* --- الصناديق --- */
 const PRIZES=[{t:'+١٠٠',k:'p',v:100},{t:'+٢٠٠',k:'p',v:200},{t:'+٣٠٠',k:'p',v:300},{t:'+٥٠٠',k:'p',v:500},{t:'+٥٠',k:'p',v:50},{t:'+١٥٠',k:'p',v:150},{t:'−١٠٠',k:'p',v:-100,neg:1},{t:'−٥٠',k:'p',v:-50,neg:1},{t:'خسارة الدور',k:'skip',neg:1},{t:'بطاقة مساعدة',k:'card'},{t:'بطاقة مساعدة',k:'card'},{t:'سؤال بـ٤٠٠',k:'q'}];
 SCREENS.boxes=root=>{
- root.innerHTML=`<h2 class="gtitle">الصناديق الغامضة</h2><p class="gsub">يختار ممثل الفريق صاحب الدور صندوقاً. فيها جوائز، وفيها فخاخ.</p><div class="turncard" id="bxt" style="max-width:420px;margin:0 auto"></div><div class="bxg" id="bxg"></div><div class="row" style="justify-content:center"><button class="btn" id="bxn">صناديق جديدة</button></div>`;
+ root.innerHTML=`<h2 class="gtitle">الصناديق الغامضة</h2><p class="gsub">يختار ممثل الفريق صاحب الدور صندوقاً. صناديق النقاط ما تنحسب إلا بعد سؤال صعب، وفيها فخاخ.</p><div class="turncard" id="bxt" style="max-width:420px;margin:0 auto"></div><div class="bxg" id="bxg"></div><div class="row" style="justify-content:center"><button class="btn" id="bxn">صناديق جديدة</button></div>`;
  let pr,busy,live=true;const tt=()=>{if(!live)return;const t=S.teams[S.turn];$('#bxt').style.setProperty('--c',TEAM_COLORS[S.turn]);$('#bxt').innerHTML=`الدور على: <b>${esc(t.name)}</b>`};
  function build(){pr=shuffle(PRIZES);busy=false;$('#bxg').innerHTML=pr.map((p,i)=>`<button class="bx" data-i="${i}" style="animation-delay:${i*.05}s"><div class="base"></div><div class="lid">${fmt(i+1)}</div></button>`).join('');tt()}
  $('#bxg').addEventListener('click',async e=>{const b=e.target.closest('.bx');if(!b||busy||b.classList.contains('open'))return;busy=true;const p=pr[+b.dataset.i],me=S.turn;sfx.pop();b.classList.add('open');if(p.neg)b.classList.add('neg');$('.base',b).textContent=D(p.t);await sleep(900);
-  if(p.k==='p')addScore(me,p.v);else if(p.k==='card'){const c=pick(CARDS);giveCard(me,c.id);toast('بطاقة: '+c.name,3000);sfx.ok();burstAt(b)}else if(p.k==='skip'){toast('خسر '+S.teams[me].name+' دوره');sfx.bad()}
-  else if(p.k==='q'){burstAt(b);await ask(Object.assign(toAsk(pickQ(x=>x.l>=2),400),{swap:q=>toAsk(pickQ(x=>x.l>=2,q.id),400),team:me}))}
+  if(p.k==='p'&&p.v<0)addScore(me,p.v);else if(p.k==='p'){burstAt(b);await ask(Object.assign(toAsk(pickQ(x=>x.l===3),p.v),{swap:q=>toAsk(pickQ(x=>x.l===3,q.id),p.v),team:me}))}else if(p.k==='card'){const c=pick(CARDS);giveCard(me,c.id);toast('بطاقة: '+c.name,3000);sfx.ok();burstAt(b)}else if(p.k==='skip'){toast('خسر '+S.teams[me].name+' دوره');sfx.bad()}
+  else if(p.k==='q'){burstAt(b);await ask(Object.assign(toAsk(pickQ(x=>x.l===3),400),{swap:q=>toAsk(pickQ(x=>x.l===3,q.id),400),team:me}))}
   await sleep(700);nextTurn();tt();busy=false});
  $('#bxn').onclick=build;build();return()=>{live=false}};
 
