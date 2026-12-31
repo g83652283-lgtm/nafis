@@ -3547,7 +3547,7 @@ if(!VIEW&&VCH){
  let viewSeen=0,sched=0,lastCv='',was=false;const live=()=>Date.now()-viewSeen<5000;
  const clean=el=>{const c=el.cloneNode(true);
   $$('canvas',c).forEach(cv=>{const im=document.createElement('img');im.setAttribute('data-cv',cv.id||'');im.className=cv.className;im.alt='';cv.replaceWith(im)});
-  $$('.priv',c).forEach(x=>x.remove());$$('.qbox,.panel',c).forEach(x=>{x.style.zoom='';x.style.maxHeight=''});$$('.ans[hidden]',c).forEach(x=>{x.textContent=''});
+  $$('.priv',c).forEach(x=>x.remove());$$('.ans[hidden]',c).forEach(x=>{x.textContent=''});
   $$('[data-ch],[data-n]',c).forEach(x=>{x.removeAttribute('data-ch');x.removeAttribute('data-n')});return c};
  function snapshot(){const name=(location.hash||'#home').slice(1),g=GAMEIDS.includes(name)||name==='cup',ly=$('#layer'),lc=document.createElement('div');
   [...ly.children].forEach(ch=>{if(/\b(qov|pov|eov|toast|float)\b/.test(ch.className))lc.appendChild(clean(ch))});
@@ -3858,25 +3858,36 @@ SCREENS.cup=root=>{
   const m=M();if(m&&m.q&&m.phase==='question'){halt();m.q.panel=false;m.q.voting=false;closeVote();cupSave()}}};
 
 
-/* ================= كل لعبة على قد الشاشة ================= */
+/* ================= كل لعبة على قد الشاشة =================
+   التكبير في ورقة أنماط مستقلة: لا نلمس عناصر الصفحة لأن شاشة العرض تنسخها من المنظم فتمسحه ويرتجف السؤال */
 function fitSetup(){
- const G=['wheel','hex','board','buzzer','word','boxes','picker','poll','cup'];let t=0,lastKey='';
- const stage=$('#stage'),sc=$('#scores'),top=$('#top');
- function fitPage(force){const name=(location.hash||'#home').slice(1),idle=VIEW&&document.body.classList.contains('idle'),on=VIEW||(innerWidth>=760&&G.includes(name));
-  document.body.classList.toggle('fit',on);const els=idle?[$('#idle')]:[sc,$('#phost'),stage].filter(Boolean);
-  if(!on){[sc,$('#phost'),stage].filter(Boolean).forEach(e=>e.style.zoom='');lastKey='';return}
-  const H=()=>els.reduce((a,e)=>a+e.getBoundingClientRect().height,0),room=innerHeight-(top&&top.offsetParent!==null?top.getBoundingClientRect().height:0)-8;
-  const bracket=!!$('.cbr',stage),min=bracket?.75:.45,max=VIEW?2:1.5;
-  const key=name+innerWidth+'x'+innerHeight+idle;const z0=+els[els.length-1].style.zoom||0;
-  if(!force&&key===lastKey&&z0){const h=H();if(h<=room&&h>room*.9&&document.documentElement.scrollHeight<=innerHeight+1)return}
-  lastKey=key;const set=z=>els.forEach(e=>e.style.zoom=z);let lo=min,hi=max;
-  for(let i=0;i<8;i++){const m=(lo+hi)/2;set(m);if(H()<=room&&document.documentElement.scrollWidth<=innerWidth+2)lo=m;else hi=m}set(lo);for(let k=0;k<6&&!bracket&&lo>min&&document.documentElement.scrollHeight>innerHeight+1;k++){lo=Math.max(min,lo-.015);set(lo)}}
- function fitBoxes(){$$('#layer .qov>*,#layer .pov>*,#layer .mov>*').forEach(b=>{b.style.zoom='';b.style.maxHeight='none';const h=b.offsetHeight,w=b.offsetWidth;if(h&&w)b.style.zoom=Math.min(VIEW?1.8:1.3,(innerHeight-24)/h,(innerWidth-24)/w)})}
+ const G=['wheel','hex','board','buzzer','word','boxes','picker','poll','cup'];let t=0,lastKey='',lastH=0,pz=0;
+ const mk=()=>document.head.appendChild(document.createElement('style')),pcss=mk(),bcss=mk(),still=mk();
+ const stage=$('#stage'),top=$('#top');
+ function fitPage(){const name=(location.hash||'#home').slice(1),idle=VIEW&&document.body.classList.contains('idle'),on=VIEW||(innerWidth>=760&&G.includes(name));
+  document.body.classList.toggle('fit',on);
+  if(!on){pcss.textContent='';lastKey='';return}
+  const sel=idle?'#idle':'#scores,#phost,#stage',els=$$(sel),H=()=>els.reduce((a,e)=>a+e.getBoundingClientRect().height,0),room=innerHeight-(top&&top.offsetParent!==null?top.getBoundingClientRect().height:0)-8;
+  const key=name+innerWidth+'x'+innerHeight+idle+room;
+  if(key===lastKey&&Math.abs(H()-lastH)<9)return;
+  const bracket=!!$('.cbr',stage),min=bracket?.75:.45,max=VIEW?2:1.5,y=scrollY,set=z=>{pz=z;pcss.textContent=sel+'{zoom:'+z+'}'};
+  still.textContent='#stage *,#scores *,#layer *{transition:none!important}';
+  const fits=()=>H()<=room&&document.documentElement.scrollWidth<=innerWidth+2;
+  let lo=min,hi=max;for(let i=0;i<8;i++){const m=(lo+hi)/2;set(m);if(fits())lo=m;else hi=m}set(lo);
+  for(let k=0;k<6&&!bracket&&lo>min&&document.documentElement.scrollHeight>innerHeight+1;k++){lo=Math.max(min,lo-.015);set(lo)}
+  lastKey=key;lastH=H();still.textContent='';scrollTo(0,y)}
+ let bkey='';
+ function fitBoxes(){const L=$$('#layer .qov>*,#layer .pov>*,#layer .mov>*');if(!L.length){bkey='';bcss.textContent='';return}
+  const key=innerWidth+'x'+innerHeight+L.map(b=>b.className+':'+b.offsetHeight).join();if(key===bkey)return;
+  const rule=(q,p)=>'#layer .ov>.'+q+'{'+p+'}',kinds=[...new Set(L.map(b=>b.classList[0]).filter(Boolean))];let css='';
+  still.textContent='#layer *{transition:none!important}';kinds.forEach(q=>{bcss.textContent=css+rule(q,'max-height:none');const b=L.find(x=>x.classList[0]===q),h=b.offsetHeight,w=b.offsetWidth,z=h&&w?Math.min(VIEW?1.8:1.3,(innerHeight-24)/h,(innerWidth-24)/w):1;css+=rule(q,'max-height:none;zoom:'+z)});
+  bcss.textContent=css;void document.body.offsetHeight;still.textContent='';bkey=innerWidth+'x'+innerHeight+L.map(b=>b.className+':'+b.offsetHeight).join()}
  const soon=()=>{if(!t)t=setTimeout(()=>{t=0;fitPage();fitBoxes()},60)};
- const mo=new MutationObserver(l=>{if(l.some(m=>!(m.target.classList&&(m.target.classList.contains("rt")||m.target.classList.contains("ctime")))))soon()});[stage,sc,$('#layer'),$('#idle')].forEach(e=>e&&mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']}));
+ const mo=new MutationObserver(l=>{if(l.some(m=>!(m.target.classList&&(m.target.classList.contains("rt")||m.target.classList.contains("ctime")))))soon()});
+ [stage,$('#scores'),$('#layer'),$('#idle')].forEach(e=>e&&mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']}));
  mo.observe(document.body,{attributes:true,attributeFilter:['class']});
  addEventListener('resize',soon);addEventListener('hashchange',()=>{lastKey='';scrollTo(0,0);soon()});
- document.addEventListener('toggle',soon,true);setTimeout(()=>fitPage(true),400);setTimeout(()=>fitPage(true),2800);soon()}
+ document.addEventListener('toggle',soon,true);setTimeout(()=>{lastKey='';fitPage()},400);setTimeout(()=>{lastKey='';fitPage();bkey='';fitBoxes()},2800);soon()}
 addEventListener('load',()=>setTimeout(fitSetup,50));
 
 if(!LQ['ا']){LQ['ا']=['من النبي الذي رفع قواعد الكعبة مع ابنه؟','إبراهيم']}
